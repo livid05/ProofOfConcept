@@ -1,9 +1,12 @@
-/* One mechanical switch -> USB boot keyboard. STM32U5A5RJT6, RevK. */
+/* v1 numpad firmware: mechanical + TMR keys, encoder, 8K USB, nRF52840 wireless.
+ * STM32U5A5RJT6 on Devboard RevK with Numpad RevE. See app.c and v1_config.h.
+ */
 #include "main.h"
+#include "app.h"
 #include "board_config.h"
 #include "key_clock.h"
 #include "keyboard.h"
-#include "key_matrix.h"
+#include "sysdiag.h"
 /* The internal USB HS PHY needs the external 16 MHz crystal as its reference.
  * HSE / PLLM * PLLN / PLLR = 16 MHz / 1 * 20 / 2 = 160 MHz CPU/AHB.
  * VOS1 and four flash wait states support this speed. This is the LDO part;
@@ -40,7 +43,7 @@ void SystemClock_Config(void)
     if (HAL_RCC_ClockConfig(&c, FLASH_LATENCY_4) != HAL_OK)
         Error_Handler();
 }
-/* LED pin plus the 4 x 4 key matrix pins (Matrix_GpioInit). */
+/* Status LED. The key, encoder, TMR and UART pins are set up by App_Init. */
 static void Board_Init(void)
 {
     GPIO_InitTypeDef g = {0};
@@ -52,27 +55,33 @@ static void Board_Init(void)
     g.Mode = GPIO_MODE_OUTPUT_PP;
     g.Speed = GPIO_SPEED_FREQ_LOW;
     HAL_GPIO_Init(STATUS_LED_PORT, &g);
-    /* Rows PC0..PC3 (open-drain, released) and columns PB4..PB7 (pull-up
-     * inputs). The scanner pulls one row low at a time; see matrix_config.h.
-     */
-    Matrix_GpioInit();
 }
 /* HAL_Init installs the 1 ms SysTick timebase. USB transactions are handled
- * in OTG_HS_IRQHandler; the foreground loop samples and debounces the switch.
- * There is no RTOS, background key macro, or automatic text transmission.
+ * in OTG_HS_IRQHandler and the nRF link in USART2_IRQHandler; the foreground
+ * loop (App_Task) scans the keys every 125 us and moves reports out.
+ * App_Init runs before USB starts, so the keys are calibrated before the host
+ * sees the keyboard. There is no RTOS.
  */
 int main(void)
 {
     HAL_Init();
+    SysDiag_Init(); /* why the last reset happened, before anything can fail */
+    /* Instruction cache on. At 160 MHz the flash needs 4 wait states, so without
+     * the cache every instruction fetch stalls; the 8K scan measured 182 us on
+     * the board with it off. ICACHE is off after reset and nothing else here
+     * turned it on. Default 2-way configuration; no flash is written at run time.
+     */
+    ICACHE->CR |= ICACHE_CR_EN;
     SystemClock_Config();
     Board_Init();
-    KeyClock_Init(); /* Independent 1 us timebase for the 8K switch task. */
+    KeyClock_Init(); /* Independent 1 us timebase for the 8K scan. */
+    App_Init();      /* TMR self-test and rest voltages: keep hands off the keys. */
     if (USBD_Init(&usb_device, &keyboard_descriptors, 0) != USBD_OK ||
         USBD_RegisterClass(&usb_device, &keyboard_class) != USBD_OK ||
         USBD_Start(&usb_device) != USBD_OK)
         Error_Handler();
     while (1)
-        Keyboard_Task();
+        App_Task();
 }
 /* A failure here occurs before normal keyboard operation. Keep SysTick
  * interrupts enabled so HAL_Delay still works and the error blink is visible.

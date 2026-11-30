@@ -25,6 +25,12 @@
         "tooltip": "Build, then flash and verify through USB DFU; enter BOOT/RST first"
       },
       {
+        "label": "$(terminal) Console",
+        "task": "Keypad console",
+        "alignment": "left",
+        "tooltip": "Open the v1 keyboard console: key events, self-test, wiring learn"
+      },
+      {
         "label": "$(beaker) TMR Build + Flash",
         "task": "Build + Flash TMR test (USB DFU)",
         "alignment": "left",
@@ -53,6 +59,29 @@
   "tasks": {
     "version": "2.0.0",
     "tasks": [
+      {
+        "label": "Keypad console",
+        "type": "process",
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "${workspaceFolder}/tools/keypad-console.ps1"
+        ],
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "focus": true,
+          "clear": true
+        },
+        "runOptions": {
+          "instanceLimit": 1
+        },
+        "detail": "Open the v1 keyboard's console (COM port) and show every key event."
+      },
       {
         "label": "Build TMR test",
         "type": "shell",

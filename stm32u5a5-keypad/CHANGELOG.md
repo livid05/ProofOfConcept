@@ -5,7 +5,7 @@
 - Created shared VS Code workspace under 13 Keypad U5A5.
 - Preserved earlier bring-up configuration/header as an archive.
 - Added bare-metal USB boot keyboard, one-key debounce, queued press/release, reconnect synchronization and status LED.
-- Added build/flash scripts, wiring docs, detailed source comments, handoff instructions and hardware acceptance checklist.
+- Added build/flash scripts, wiring docs, detailed source comments, Codex/Claude handoff instructions and hardware acceptance checklist.
 - Compiled successfully; physical USB typing verification pending.
 
 
@@ -46,3 +46,11 @@ Arm build uses warnings-as-errors. Native tests compile actual key_switch.c agai
 - Added future_work/2026-11-18_tmr_fast: pipelined register-level scan (125 us target), `x` sweep, `f` fast mode, `g` rapid-trigger release (new TmrA_KeyUpdateRT plus host tests). tmr_diag folder unchanged.
 - Workspace file: four TMR fast tasks and two buttons added (backup in the new folder's vscode_backup).
 - Host tests and gcc syntax check pass; ARM build and hardware test pending.
+
+### 2026-11-20 — v1 numpad firmware
+
+- New: v1_config.h (all settings), key_engine.c (mechanical + magnetic keys, calibration, curve, rapid trigger, drift), encoder.c, hid_report.c, link_proto.c, link_uart.c, app.c; tmr_hw.c / tmr_analysis.c brought in from future_work/2026-11-18_tmr_fast unchanged; HAL ADC driver added to the build.
+- Changed: usb_keyboard.c adds a consumer-control interface (endpoint 0x82, 1 ms) next to the unchanged 8K boot keyboard; bcdDevice 2.00; usb_port.c adds TX FIFO 2; usbd_conf.h allows 2 interfaces; main.c calls App_Init/App_Task; verify_image.py checks the v1 layout.
+- New: nrf_bridge/ (nRF52840 Bluetooth sketch), tests/host/harness_v1.c, harness_app.c with fakes_app/, tools/test-host-v1.sh; tools/test-host.ps1 now runs the v1 tests.
+- Moved: key_matrix.c and its two tests to archive/matrix-4x4-keyboard/ (with the previous binary).
+- Built and PC-tested only; hardware tests pending (docs/V1.md checklist).

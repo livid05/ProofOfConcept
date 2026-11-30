@@ -2,7 +2,7 @@
 #define USBD_CONF_H
 #include "stm32u5xx_hal.h"
 #include <string.h>
-#define USBD_MAX_NUM_INTERFACES 1U
+#define USBD_MAX_NUM_INTERFACES 4U /* v1: keyboard, consumer control, console (2) */
 #define USBD_MAX_NUM_CONFIGURATION 1U
 #define USBD_MAX_STR_DESC_SIZ 128U
 #define USBD_SELF_POWERED 0U
