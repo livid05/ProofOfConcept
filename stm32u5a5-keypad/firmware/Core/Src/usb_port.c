@@ -41,7 +41,9 @@ void OTG_HS_IRQHandler(void)
 }
 /* Use the embedded HS PHY even on a USB 2.0 full-speed fallback connection.
  * DMA and low-power modes are deliberately disabled for this first test.
- * FIFO sizes are in 32-bit WORDS, not bytes: RX=512 words, TX0/TX1=64 each.
+ * FIFO sizes are in 32-bit WORDS, not bytes: RX 512, TX0/TX1/TX2 64 each
+ * (control, keyboard, consumer), TX3 16 (console notification), TX4 128
+ * (console bulk IN, one 512-byte packet): 848 of the core's 1024 words.
  */
 USBD_StatusTypeDef USBD_LL_Init(USBD_HandleTypeDef *d)
 {
@@ -61,7 +63,10 @@ USBD_StatusTypeDef USBD_LL_Init(USBD_HandleTypeDef *d)
         return USBD_FAIL;
     if (HAL_PCDEx_SetRxFiFo(&hpcd, 0x200) != HAL_OK ||
         HAL_PCDEx_SetTxFiFo(&hpcd, 0, 0x40) != HAL_OK ||
-        HAL_PCDEx_SetTxFiFo(&hpcd, 1, 0x40) != HAL_OK)
+        HAL_PCDEx_SetTxFiFo(&hpcd, 1, 0x40) != HAL_OK ||
+        HAL_PCDEx_SetTxFiFo(&hpcd, 2, 0x40) != HAL_OK ||
+        HAL_PCDEx_SetTxFiFo(&hpcd, 3, 0x10) != HAL_OK ||
+        HAL_PCDEx_SetTxFiFo(&hpcd, 4, 0x80) != HAL_OK)
         return USBD_FAIL;
     return USBD_OK;
 }

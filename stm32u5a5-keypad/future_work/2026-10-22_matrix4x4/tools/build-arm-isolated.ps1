@@ -27,9 +27,12 @@ $objcopy = Join-Path $bin 'arm-none-eabi-objcopy.exe'
 $size = Join-Path $bin 'arm-none-eabi-size.exe'
 
 $fw = "$project\firmware"
+# v1 replaced the keyboard's main.c and headers. Test images keep building
+# against the pre-v1 keyboard core saved in archive\matrix-4x4-keyboard\.
+$core = "$project\archive\matrix-4x4-keyboard\firmware\Core"
 $proposed = "$here\integration\proposed\firmware\Core"
 # Include order: proposed headers first, then this folder's, then the project's.
-$inc = @("$proposed\Inc", "$here\firmware\Core\Inc", "$fw\Core\Inc",
+$inc = @("$proposed\Inc", "$here\firmware\Core\Inc", "$core\Inc",
     "$fw\Drivers\STM32U5xx_HAL_Driver\Inc", "$fw\Drivers\STM32U5xx_HAL_Driver\Inc\Legacy",
     "$fw\Drivers\CMSIS\Include", "$fw\Drivers\CMSIS\Device\ST\STM32U5xx\Include", "$fw\USB\Core\Inc") | ForEach-Object { "-I$_" }
 $cpu = @('-mcpu=cortex-m33', '-mthumb', '-mfpu=fpv5-sp-d16', '-mfloat-abi=hard')
@@ -38,7 +41,7 @@ $cflags = $cpu + @('-g3', '-Og', '-ffunction-sections', '-fdata-sections', '-Wal
 # Same file set as CMake, minus the three replaced sources.
 $replaced = @('key_switch.c', 'usb_keyboard.c', 'main.c')
 $sources = @()
-$sources += Get-ChildItem "$fw\Core\Src\*.c" | Where-Object { $replaced -notcontains $_.Name } | ForEach-Object FullName
+$sources += Get-ChildItem "$core\Src\*.c" | Where-Object { $replaced -notcontains $_.Name } | ForEach-Object FullName
 $sources += Get-ChildItem "$fw\USB\Core\Src\usbd_*.c" | Where-Object { $_.Name -notmatch 'template' } | ForEach-Object FullName
 foreach ($n in 'hal', 'hal_cortex', 'hal_dma', 'hal_dma_ex', 'hal_exti', 'hal_flash', 'hal_flash_ex', 'hal_gpio', 'hal_pwr', 'hal_pwr_ex', 'hal_rcc', 'hal_rcc_ex', 'hal_pcd', 'hal_pcd_ex', 'll_usb') {
     $sources += "$fw\Drivers\STM32U5xx_HAL_Driver\Src\stm32u5xx_$n.c"

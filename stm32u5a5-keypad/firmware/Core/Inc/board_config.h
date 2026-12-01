@@ -1,4 +1,8 @@
-/* Change board wiring, key assignment and debounce timing here.
+/* USB polling interval and the status LED pin.
+ * v1: every other setting (keymap, keys, TMR, encoder, wireless, timing) is in
+ * v1_config.h. The one-key settings below (KEY_ROW/KEY_COL, KEY_HID_USAGE,
+ * KEY_EAGER_PRESS, KEY_DEBOUNCE_MS) are from the single-key firmware and are
+ * not used by v1.
  * Hardware: Devboard RevK + Numpad RevE, STM32U5A5RJT6.
  * GPIO port clocks are enabled by Board_Init() in main.c.
  */

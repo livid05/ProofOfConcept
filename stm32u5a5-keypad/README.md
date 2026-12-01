@@ -1,30 +1,37 @@
-# Keypad U5A5 — 4 × 4 USB keyboard matrix (8K)
+# Keypad U5A5 — v1 numpad firmware (8K, mechanical + TMR, encoder, wireless)
 
 Open `Keypad-U5A5.code-workspace` in VS Code.
 
-**Target:** STM32U5A5RJT6, Devboard RevK + Numpad RevE. **Test:** all 15 keys of the 4 × 4 matrix type `a b c d / e f g h / i j k l / m n o` over USB (the encoder position is empty). TMR and the encoder are not implemented. The earlier one-key 8K firmware is archived in `archive/verified-8k-single-key/`.
+**Target:** STM32U5A5RJT6, Devboard RevK + Numpad RevE, plus an nRF52840 board for Bluetooth. **What v1 does:** scans the mechanical matrix and all 16 TMR inputs every 125 us, lets each key be mechanical, magnetic or either, calibrates magnetic keys by itself, adds the encoder (volume, mute), and sends reports over 8K USB or, without a PC cable, through the nRF52840 over Bluetooth LE or the faster 2.4 GHz link to a USB dongle. Full description, new wiring and the bring-up checklist: [docs/V1.md](docs/V1.md).
+
+**Status (2026-11-30): running on the hardware.** 8K USB holds (scan 89 to 98 us of 125 us); encoder, mechanical and TMR keys, USB console, crash log and watchdog work; 2.4 GHz wireless works end to end with a two-way link (dongle status and the PC's lock LEDs come back). Day-to-day status: `docs/HANDOFF.md` and `docs/STATE.md`. The previous 4 x 4 matrix keyboard (bench-tested on 2026-10-22) is in `archive/matrix-4x4-keyboard/` with its binary, so you can always go back.
 
 ## First test
 
-1. Wire (devboard pin names): ROW_1 → PC0, ROW_2 → PC1, ROW_3 → PC2, ROW_4 → PC3, COL_1 → PB4, COL_2 → PB5, COL_3 → PB6, COL_4 → PB7, GND → GND, 3.3V → 3V3. Do not add numpad 5V, LED, TMR or encoder wiring.
-2. VS Code → Terminal → Run Build Task (`Ctrl+Shift+B`). The entire project builds; you do not build an individual C file.
-3. Connect devboard USB-C, hold BOOT, press/release RST, then release BOOT. Close/disconnect CubeProgrammer. Click **Build + Flash USB** in the bottom bar. After success, leave BOOT released and press RST.
-4. Click inside Notepad and press each key. Expected, row by row: **a b c d / e f g h / i j k l / m n o**. A held key repeats according to Windows settings; release stops it. Try two or three keys at once.
-
-**Current build targets 8K polling and an 8K full-matrix scan. It builds and passes host logic/image checks; hardware testing of the matrix and of 8K enumeration is pending. Only the earlier single-key 1K build was confirmed on hardware (typing, High Speed).**
+1. Keep the matrix and TMR wiring from the bench. For the encoder add ENC_CLK → PA0, ENC_DT → PA1, ENC_SW → PA4 (details in docs/V1.md).
+2. VS Code → Terminal → Run Build Task (`Ctrl+Shift+B`).
+3. Hold BOOT, tap RST, release BOOT, then click **Build + Flash USB**. Press RST afterwards and **keep your hands off the keys for a second**: it measures every key's rest voltage at start-up.
+4. In Notepad, press each key. Expected: `7 8 9 - / 4 5 6 + / 1 2 3 Enter / 0 . Backspace`. Turn the encoder for volume.
+5. PC tests without the board: `tools/test-host.ps1` (Windows, Visual Studio 2022) or `tools/test-host-v1.sh` (WSL/Linux/macOS).
 
 ## Where things live
 
 | Folder/file | Purpose |
 |---|---|
-| `firmware/Core/Inc/board_config.h` | USB interval, scan period, debounce time and LED pin |
-| `firmware/Core/Inc/matrix_config.h` | Matrix pins, keymap (HID usages), row-settle time |
+| `firmware/Core/Inc/v1_config.h` | **Every v1 setting:** keymap, key sources, TMR wiring table and thresholds, travel curve, encoder, wireless, idle |
+| `firmware/Core/Inc/board_config.h` | USB interval and LED pin |
+| `firmware/Core/Inc/matrix_config.h` | Matrix pins and row-settle time (its keymap is no longer used; see v1_config.h) |
 | `firmware/Core/Src/main.c` | Clock and board initialization |
-| `firmware/Core/Src/key_matrix.c` | Per-key debounce, report building, queue (`Keyboard_Task`) |
+| `firmware/Core/Src/app.c` | The v1 application: scan, routing to USB or Bluetooth, LED, idle, button |
+| `firmware/Core/Src/key_engine.c` | When each key is down (mechanical, magnetic, calibration, rapid trigger) |
+| `firmware/Core/Src/encoder.c`, `hid_report.c`, `link_proto.c` | Encoder decoding, report building, wireless framing |
+| `firmware/Core/Src/tmr_hw.c`, `link_uart.c` | TMR mux and ADC; UART to the nRF52840 |
 | `firmware/Core/Src/matrix_hw.c` | Row/column GPIO scan (only file that touches the matrix pins) |
-| `firmware/Core/Src/usb_keyboard.c` | Keyboard reports, descriptors and HID requests |
+| `firmware/Core/Src/usb_keyboard.c` | Boot keyboard + consumer control descriptors and HID requests |
 | `firmware/Core/Src/usb_port.c` | STM32 USB PHY and HAL glue |
 | `firmware/Drivers`, `firmware/USB` | Vendored ST dependencies; no download needed to build |
+| `nrf_bridge/` | Arduino sketch for the nRF52840 Bluetooth LE bridge |
+| `nrf_bridge_24g/`, `nrf_dongle_24g/` | 2.4 GHz bridge (numpad nRF52840) and USB dongle sketches, with built UF2 files |
 | `tools/`, `.vscode/` | Build/flash tasks and optional debugger configuration |
 | `build/` | Generated `keypad.elf`, `keypad.bin`, `keypad.hex`, map and compile commands |
 | `docs/` | Wiring, architecture, test status and handoff notes |

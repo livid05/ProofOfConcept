@@ -1,6 +1,6 @@
 # TMR sensor test (diagnostic image, NOT the keyboard)
 
-Created 2026-11-18. Same pattern as `2026-10-22_rate_diag`: an isolated
+Created 2026-11-18 by Claude. Same pattern as `2026-10-22_rate_diag`: an isolated
 test image built from the project's own `main.c`, clock setup, `usb_port.c` (the HS PHY
 setup that works on this board) and ST USB core. Nothing in `firmware/` was changed, and
 **Build + Flash USB** puts the keyboard back at any time.
@@ -86,7 +86,7 @@ period (1 ms), self-test limits, wiring order, USB ID.
 
 | Check | Result |
 |---|---|
-| ARM build with the project's flags (-Wall -Wextra -Werror), GCC 13.2 on a Linux build host against identical HAL v1.6.2 / CMSIS v1.4.2 sources | Pass: 39.9 KB flash, 16.4 KB RAM |
+| ARM build with the project's flags (-Wall -Wextra -Werror), GCC 13.2 in Claude's sandbox against identical HAL v1.6.2 / CMSIS v1.4.2 sources | Pass: 39.9 KB flash, 16.4 KB RAM |
 | Same sandbox builds the untouched keyboard image cleanly (toolchain sanity check) | Pass |
 | Linked image descriptors: IAD + CDC-ACM, 0483:5712, notify 0x81, bulk 0x02/0x82 at 512 B (HS) / 64 B (FS) | Pass |
 | PC tests `tests\host\harness_tmr.c` (classification, press/release, both polarities, drift, slow press, statistics), plus deliberately broken versions being caught | Pass (gcc). `tools\run-host-tests.ps1` runs them with MSVC like the rate test |

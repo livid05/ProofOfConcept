@@ -22,7 +22,10 @@ $bin = Split-Path $gcc
 $objcopy = Join-Path $bin 'arm-none-eabi-objcopy.exe'
 $size = Join-Path $bin 'arm-none-eabi-size.exe'
 $fw = "$project\firmware"
-$inc = @("$here\firmware\Core\Src", "$fw\Core\Inc", "$fw\Drivers\STM32U5xx_HAL_Driver\Inc",
+# v1 replaced the keyboard's main.c and headers. Test images keep building
+# against the pre-v1 keyboard core saved in archive\matrix-4x4-keyboard\.
+$core = "$project\archive\matrix-4x4-keyboard\firmware\Core"
+$inc = @("$here\firmware\Core\Src", "$core\Inc", "$fw\Drivers\STM32U5xx_HAL_Driver\Inc",
     "$fw\Drivers\STM32U5xx_HAL_Driver\Inc\Legacy", "$fw\Drivers\CMSIS\Include",
     "$fw\Drivers\CMSIS\Device\ST\STM32U5xx\Include", "$fw\USB\Core\Inc") | ForEach-Object { "-I$_" }
 $cpu = @('-mcpu=cortex-m33', '-mthumb', '-mfpu=fpv5-sp-d16', '-mfloat-abi=hard')
@@ -30,7 +33,7 @@ $cflags = $cpu + @('-g3', '-Og', '-ffunction-sections', '-fdata-sections', '-Wal
 
 $replaced = @('key_matrix.c', 'usb_keyboard.c')
 $sources = @()
-$sources += Get-ChildItem "$fw\Core\Src\*.c" | Where-Object { $replaced -notcontains $_.Name } | ForEach-Object FullName
+$sources += Get-ChildItem "$core\Src\*.c" | Where-Object { $replaced -notcontains $_.Name } | ForEach-Object FullName
 $sources += Get-ChildItem "$fw\USB\Core\Src\usbd_*.c" | Where-Object { $_.Name -notmatch 'template' } | ForEach-Object FullName
 foreach ($n in 'hal', 'hal_cortex', 'hal_dma', 'hal_dma_ex', 'hal_exti', 'hal_flash', 'hal_flash_ex', 'hal_gpio', 'hal_pwr', 'hal_pwr_ex', 'hal_rcc', 'hal_rcc_ex', 'hal_pcd', 'hal_pcd_ex', 'll_usb') {
     $sources += "$fw\Drivers\STM32U5xx_HAL_Driver\Src\stm32u5xx_$n.c"
